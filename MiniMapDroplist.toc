@@ -1,0 +1,17 @@
+## Interface: 16001
+## Title: MiniMap Droplist
+## Notes: Addon minimap buttons in a clickable list. Left-click Minimap Icons to open it. Right-click for options.
+## Author: SultonMRP, Cursor Grok
+## Version: 1.0.0
+## IconTexture: 237381
+## SavedVariables: MiniMapDroplistDB
+## OptionalDeps: LibStub, CallbackHandler-1.0, LibDataBroker-1.1, LibDBIcon-1.0, OneForAll
+## X-Category: Map
+## X-Compatible-With: forever
+
+Libs\LibStub\LibStub.lua
+Libs\CallbackHandler-1.0\CallbackHandler-1.0.lua
+Libs\LibDataBroker-1.1\LibDataBroker-1.1.lua
+Libs\LibDBIcon-1.0\LibDBIcon-1.0.lua
+MiniMapDroplist.lua
+Options.lua
