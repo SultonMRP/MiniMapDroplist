@@ -24,3 +24,5 @@ If OneForAll is installed with Collect minimap buttons on, this addon turns that
 Unzip `MiniMapDroplist` into `Interface\AddOns`. Enable it. A new or changed TOC needs a full client quit and login, not `/reload`.
 
 Forever / Camelot only (`## Interface: 16001`).
+
+Repository: https://github.com/SultonMRP/MiniMapDroplist

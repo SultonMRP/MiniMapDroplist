@@ -1,6 +1,8 @@
 # MiniMap Droplist
 
-Forever / Camelot, Interface 16001. Public v1.0.0. Zip: `Interface\AddOns\MiniMapDroplist-1.0.0.zip`. CurseForge paste: `Addon Ref\MiniMapDroplist\curseforge_1.0.0.txt`.
+Forever / Camelot, Interface 16001. Public v1.0.0.
+GitHub: https://github.com/SultonMRP/MiniMapDroplist
+git n zip: Cursor rule `world-of-warcraft/github-zips.mdc`. Destination `Release zips\forever (16001)\MiniMapDroplist\`. Never zip into `Interface\AddOns`. Attach `MiniMapDroplist-<version>.zip` to the GitHub release.
 
 Header **Minimap Icons**: left-click toggles the droplist of other addons' minimap buttons; right-click opens Esc → AddOns → MiniMap Droplist. List rows forward click and tooltip to the original button.
 
