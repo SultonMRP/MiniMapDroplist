@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.1 — 2026-12-03
+
+- List names use the AddOn List title (`C_AddOns` Title), not LDB label text. Guild Roster Manager no longer shows as Online.
+
 ## 1.0.0 — 2026-12-03
 
 First release.

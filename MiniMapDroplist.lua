@@ -388,6 +388,22 @@ local function IsCandidate(f)
 	return true
 end
 
+-- info.md is a Google dump, not a Cursor rule. C_AddOns Title + folder guess only.
+local function CleanTitle(str)
+	str = PlainStr(str)
+	if not str then
+		return nil
+	end
+	str = str:gsub("|c%x%x%x%x%x%x%x%x", "")
+	str = str:gsub("|r", "")
+	str = str:gsub("|T.-|t", "")
+	str = str:match("^%s*(.-)%s*$")
+	if not str or str == "" then
+		return nil
+	end
+	return str
+end
+
 local function PrettyFromName(name)
 	name = name:gsub("^LibDBIcon10_", "")
 	name = name:gsub("^MinimapButton_D4Lib_LibDBIcon_", "")
@@ -399,6 +415,81 @@ local function PrettyFromName(name)
 	name = name:gsub("_", " ")
 	name = name:gsub("(%l)(%u)", "%1 %2")
 	return name
+end
+
+local function FolderGuess(btn)
+	local raw = btn and btn.GetName and PlainStr(btn:GetName())
+	if not raw then
+		return nil
+	end
+	raw = raw:gsub("^LibDBIcon10_", "")
+	raw = raw:gsub("^MinimapButton_D4Lib_LibDBIcon_", "")
+	raw = raw:gsub("^MinimapButton_", "")
+	raw = raw:gsub("Frame$", "")
+	raw = raw:gsub("Button$", "")
+	raw = raw:gsub("MinimapIcon$", "")
+	raw = raw:gsub("Minimap$", "")
+	if raw == "" then
+		return nil
+	end
+	return raw
+end
+
+local titleByFolder
+local nameByBtn
+local nameTip
+
+local function WipeNameCache()
+	titleByFolder = nil
+	nameByBtn = {}
+end
+
+local function TitleMap()
+	if titleByFolder then
+		return titleByFolder
+	end
+	titleByFolder = {}
+	if not C_AddOns or not C_AddOns.GetNumAddOns or not C_AddOns.GetAddOnInfo then
+		return titleByFolder
+	end
+	local ok, n = pcall(C_AddOns.GetNumAddOns)
+	if not ok or type(n) ~= "number" then
+		return titleByFolder
+	end
+	for i = 1, n do
+		local iok, folder, tocTitle = pcall(C_AddOns.GetAddOnInfo, i)
+		folder = iok and PlainStr(folder)
+		if folder then
+			titleByFolder[folder:lower()] = CleanTitle(tocTitle) or folder
+		end
+	end
+	return titleByFolder
+end
+
+local function TitleForGuess(guess)
+	guess = PlainStr(guess)
+	if not guess then
+		return nil
+	end
+	if C_AddOns and C_AddOns.GetAddOnMetadata then
+		local ok, title = pcall(C_AddOns.GetAddOnMetadata, guess, "Title")
+		title = ok and CleanTitle(title)
+		if title then
+			return title
+		end
+	end
+	local map = TitleMap()
+	local lower = guess:lower()
+	local direct = map[lower]
+	if direct then
+		return direct
+	end
+	for folder, title in pairs(map) do
+		-- Same as info.md: guess starts with the addon folder name.
+		if lower:find(folder, 1, true) == 1 then
+			return title
+		end
+	end
 end
 
 local function DataObject(btn)
@@ -417,6 +508,27 @@ local function DataObject(btn)
 	if ldb and ldb.GetDataObjectByName then
 		return ldb:GetDataObjectByName(key)
 	end
+end
+
+local function TooltipTitle(btn)
+	local obj = DataObject(btn)
+	if not obj or type(obj.OnTooltipShow) ~= "function" then
+		return nil
+	end
+	if not nameTip then
+		nameTip = CreateFrame("GameTooltip", "MiniMapDroplistNameTip", UIParent, "GameTooltipTemplate")
+	end
+	nameTip:Hide()
+	nameTip:SetOwner(UIParent, "ANCHOR_NONE")
+	nameTip:ClearLines()
+	local ok = pcall(obj.OnTooltipShow, nameTip)
+	local fs = _G.MiniMapDroplistNameTipTextLeft1
+	local text
+	if ok and fs and fs.GetText then
+		text = CleanTitle(fs:GetText())
+	end
+	nameTip:Hide()
+	return text
 end
 
 local function IsBugSack(btn)
@@ -442,25 +554,35 @@ local function BugSackCount(obj)
 end
 
 local function DisplayName(btn)
+	if not btn then
+		return "Addon"
+	end
+	if nameByBtn and nameByBtn[btn] then
+		return nameByBtn[btn]
+	end
 	local obj = DataObject(btn)
+	local shown
 	if IsBugSack(btn) then
-		return BugSackCount(obj) .. " - BugSack"
-	end
-	local raw = btn.GetName and PlainStr(btn:GetName())
-	if raw == "OneForAllMinimapButton" or raw == "LibDBIcon10_OneForAll" then
-		return "OneForAll"
-	end
-	if obj then
-		local label = PlainStr(obj.label)
-		if label then
-			return label
+		shown = BugSackCount(obj) .. " - BugSack"
+	else
+		local raw = btn.GetName and PlainStr(btn:GetName())
+		if raw == "OneForAllMinimapButton" or raw == "LibDBIcon10_OneForAll" then
+			shown = "OneForAll"
+		else
+			-- Do not use LDB .label / .text (GRM overwrites those with "Online").
+			shown = TitleForGuess(FolderGuess(btn))
+			if not shown then
+				shown = TooltipTitle(btn)
+			end
+			if not shown and raw then
+				shown = PrettyFromName(raw)
+			end
+			shown = shown or "Addon"
 		end
 	end
-	local name = btn.GetName and PlainStr(btn:GetName())
-	if name then
-		return PrettyFromName(name)
-	end
-	return "Addon"
+	nameByBtn = nameByBtn or {}
+	nameByBtn[btn] = shown
+	return shown
 end
 
 local function IsMinimapChromeTex(path)
@@ -787,6 +909,7 @@ local function ReclaimEscaped()
 end
 
 local function BuildEntries()
+	WipeNameCache()
 	wipe(entries)
 	local seen = {}
 	local function add(f)
