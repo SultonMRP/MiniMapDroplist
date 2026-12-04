@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.2 — 2026-12-03
+
+- Fojji Games minimap menu opens from the list without hitching shut. The collected button stays on the list row while the menu is open.
+
 ## 1.0.1 — 2026-12-03
 
 - List names use the AddOn List title (`C_AddOns` Title), not LDB label text. Guild Roster Manager no longer shows as Online.

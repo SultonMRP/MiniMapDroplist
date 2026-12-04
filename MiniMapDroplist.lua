@@ -39,6 +39,7 @@ local dropFadeAt
 local dropCursorX, dropCursorY
 local NoteDropActivity, DropIdleUpdate, HideDrop
 local ourButton
+local parkedClick
 
 local SKIP_EXACT = {
 	MiniMapTracking = true,
@@ -717,6 +718,9 @@ local function ApplyRowIcon(row, btn)
 end
 
 local function PinCollected(f)
+	if parkedClick == f then
+		return
+	end
 	if not collected[f] or not holder then
 		return
 	end
@@ -724,6 +728,38 @@ local function PinCollected(f)
 	RealClearAllPoints(f)
 	RealSetPoint(f, "CENTER", holder, "CENTER", 0, 0)
 	RealSetAlpha(f, 0)
+end
+
+-- FojjiGames Kit.Menu SetPoints to this button and HookScript OnHide → CloseMenu.
+-- Park on the visible list row for Click so the menu sits on the list, not the hidden holder.
+local function ParkForMenuClick(btn, row)
+	if not btn or not row or not collected[btn] then
+		return
+	end
+	if parkedClick and parkedClick ~= btn then
+		local prev = parkedClick
+		parkedClick = nil
+		PinCollected(prev)
+	end
+	parkedClick = btn
+	RealSetParent(btn, row)
+	RealClearAllPoints(btn)
+	RealSetPoint(btn, "CENTER", row, "CENTER", 0, 0)
+	RealSetAlpha(btn, 0)
+end
+
+local function UnparkClick()
+	local f = parkedClick
+	parkedClick = nil
+	if not f then
+		return
+	end
+	-- Kit.Menu closes when the minimap button hides.
+	if f.Hide and f.Show then
+		pcall(f.Hide, f)
+		pcall(f.Show, f)
+	end
+	PinCollected(f)
 end
 
 local function HookKeepCollected(f)
@@ -1000,9 +1036,12 @@ local function LeaveButton(btn)
 	HideTooltip()
 end
 
-local function FireClick(btn, mouseButton)
+local function FireClick(btn, mouseButton, row)
 	if not btn then
 		return
+	end
+	if row then
+		ParkForMenuClick(btn, row)
 	end
 	-- Protected minimap chrome: Lua Click/Show is blocked. LDB OnClick is plain Lua.
 	if CombatLocked() and FrameProtected(btn) then
@@ -1084,7 +1123,7 @@ local function EnsureRow(i)
 	end)
 	row:SetScript("OnClick", function(self, mouseButton)
 		NoteDropActivity()
-		FireClick(self.btn, mouseButton)
+		FireClick(self.btn, mouseButton, self)
 	end)
 	rows[i] = row
 	return row
@@ -1214,6 +1253,7 @@ HideDrop = function()
 	dropOpen = false
 	dropFadeAt = nil
 	dropIdleAt = nil
+	UnparkClick()
 	if drop then
 		drop:SetScript("OnUpdate", nil)
 		drop:SetAlpha(1)
@@ -1491,8 +1531,13 @@ local function BuildUI()
 		return
 	end
 	holder = CreateFrame("Frame", "MiniMapDroplistHolder", UIParent)
-	holder:Hide()
+	-- Stay shown (alpha 0, off-screen). A hidden holder makes collected buttons
+	-- OnHide; FojjiGames Kit.Menu treats that as close.
 	holder:SetSize(1, 1)
+	holder:EnableMouse(false)
+	holder:SetAlpha(0)
+	holder:SetPoint("CENTER", UIParent, "CENTER", 0, 20000)
+	holder:Show()
 
 	pin = CreateFrame("Frame", "MiniMapDroplistPin", UIParent)
 	pin:SetSize(1, 1)
