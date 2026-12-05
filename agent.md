@@ -1,6 +1,6 @@
 # MiniMap Droplist
 
-Forever / Camelot, Interface 16001. Public v1.0.2.
+Forever / Camelot, Interface 16001. Public v1.0.3.
 GitHub: https://github.com/SultonMRP/MiniMapDroplist
 git n zip: Cursor rule `world-of-warcraft/github-zips.mdc`. Destination `Release zips\forever (16001)\MiniMapDroplist\`. Never zip into `Interface\AddOns`. Attach `MiniMapDroplist-<version>.zip` to the GitHub release.
 

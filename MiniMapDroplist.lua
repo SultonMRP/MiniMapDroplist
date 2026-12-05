@@ -197,13 +197,16 @@ local function IsOurs(f)
 	if not f then
 		return true
 	end
+	if collected[f] then
+		return false
+	end
 	if f == header or f == drop or f == scroll or f == child or f == holder or f == pin then
 		return true
 	end
 	if ourButton and f == ourButton then
 		return true
 	end
-	-- Collected buttons are parented to holder; they still belong in the list.
+	-- Collected buttons belong in the list even if parked on a list row (parent is drop).
 	local p = f.GetParent and f:GetParent()
 	while p do
 		if p == holder then
@@ -564,7 +567,7 @@ local function DisplayName(btn)
 	local obj = DataObject(btn)
 	local shown
 	if IsBugSack(btn) then
-		shown = BugSackCount(obj) .. " - BugSack"
+		shown = "BugSack (" .. BugSackCount(obj) .. ")"
 	else
 		local raw = btn.GetName and PlainStr(btn:GetName())
 		if raw == "OneForAllMinimapButton" or raw == "LibDBIcon10_OneForAll" then
@@ -733,6 +736,10 @@ end
 -- FojjiGames Kit.Menu SetPoints to this button and HookScript OnHide → CloseMenu.
 -- Park on the visible list row for Click so the menu sits on the list, not the hidden holder.
 local function ParkForMenuClick(btn, row)
+	local raw = btn and btn.GetName and PlainStr(btn:GetName())
+	if raw ~= "FojjiGamesMinimapButton" then
+		return
+	end
 	if not btn or not row or not collected[btn] then
 		return
 	end
