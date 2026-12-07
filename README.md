@@ -2,7 +2,7 @@
 
 WoW Forever addon. Other addons’ minimap buttons in a clickable list instead of around the map.
 
-**Version 1.0.3.** `/mmdl` toggles the list. `/mmdl options` opens Esc → AddOns → MiniMap Droplist.
+**Version 1.0.4.** `/mmdl` toggles the list. `/mmdl options` opens Esc → AddOns → MiniMap Droplist.
 
 ## Use
 

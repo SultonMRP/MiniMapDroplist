@@ -988,6 +988,10 @@ local function BuildEntries()
 		end
 	end
 	table.sort(entries, function(a, b)
+		local sackA, sackB = IsBugSack(a), IsBugSack(b)
+		if sackA ~= sackB then
+			return sackA
+		end
 		return DisplayName(a) < DisplayName(b)
 	end)
 end
